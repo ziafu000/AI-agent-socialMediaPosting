@@ -1,4 +1,4 @@
-﻿# Agent Project Brief
+# Agent Project Brief
 
 ## Project
 
@@ -7,7 +7,7 @@ AI Social SaaS: local MVP for AI-powered social media automation, moving toward 
 ## Current Architecture
 
 ```text
-Next.js frontend -> n8n webhooks -> MySQL -> Docker Compose
+Next.js frontend -> Clerk-protected Next.js API proxy -> n8n webhooks -> MySQL -> Docker Compose
 ```
 
 The current system is local-MVP first. Production docs describe the target unless explicitly marked current.
@@ -15,18 +15,24 @@ The current system is local-MVP first. Production docs describe the target unles
 ## Stack
 
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind
-- Automation/API: n8n webhooks
+- Auth: Clerk
+- Automation/API: n8n webhooks behind a Next.js API proxy
 - Database: MySQL 8.4
 - AI provider: 9router using `NINEROUTER_*` environment variables
 - Local runtime: Docker Compose
 
 ## Actual Current State
 
-- Frontend directly calls n8n webhook URLs from `apps/web/src/lib/n8n-client.ts`.
-- Actual database schema is in `docker/mysql/init/001_init.sql`.
+- Frontend calls `/api/n8n/[endpoint]` through `apps/web/src/lib/n8n-client.ts`.
+- Next.js protects app/API routes with Clerk middleware.
+- Next.js derives `user_id` from Clerk `auth()` and forwards it to n8n payloads.
+- Next.js forwards `X-Internal-Auth` using `N8N_INTERNAL_API_SECRET`.
+- Server-only n8n webhook URLs are configured as `N8N_*_WEBHOOK_URL`.
+- Actual base database schema is in `docker/mysql/init/001_init.sql`.
 - Current database tables: `customers`, `brand_profiles`, `posts`, `workflow_logs`.
-- No authentication is implemented yet.
-- No `user_id` tenant isolation is implemented yet.
+- Draft Phase 5A migration exists at `docker/mysql/migrations/005_phase5a_user_id.sql` but has not been applied/backfilled.
+- n8n workflows still need to validate `X-Internal-Auth` and scope SQL by trusted `user_id`.
+- `customers.email` is still globally unique until the final verified migration step.
 - No `api_keys` table is implemented yet.
 - No production deployment is implemented yet.
 - Real social platform publishing is not implemented yet.
@@ -41,27 +47,31 @@ Read these first, in order:
 4. `docs/06-DATABASE-SCHEMA.md` - current schema vs target schema
 5. `docs/08-FRONTEND-SPEC.md` - current frontend vs Phase 5A target
 6. `docs/09-BACKEND-CONTRACT.md` - current n8n contract vs Phase 5A target
+7. `docs/22-PHASE-5A-IMPLEMENTATION-PLAN.md` - Phase 5A implementation status and remaining work
 
 Implementation source checks:
 - `apps/web/src/lib/n8n-client.ts`
+- `apps/web/src/app/api/n8n/[endpoint]/route.ts`
+- `apps/web/src/lib/server/n8n-proxy.ts`
+- `apps/web/src/middleware.ts`
 - `docker/mysql/init/001_init.sql`
+- `docker/mysql/migrations/005_phase5a_user_id.sql`
 - `n8n/workflows/README.md`
 - `docker-compose.yml`
 - root `package.json`
 
 ## Current Priority
 
-Next recommended milestone: Phase 5A Security Foundation.
+Continue Phase 5A Security Foundation.
 
-Do this before production deployment or real social media API integration:
+Next work should complete the n8n/database side of tenant isolation:
 
-1. Design safe `user_id` database migration.
-2. Add Clerk authentication.
-3. Add protected Next.js server API routes.
-4. Add internal auth between Next.js and n8n.
-5. Update n8n workflows to require trusted `user_id`.
-6. Scope all tenant data queries by `user_id`.
-7. Verify tenant isolation with at least two users.
+1. Apply/backfill `docker/mysql/migrations/005_phase5a_user_id.sql` with an approved real Clerk test user id.
+2. Update/import n8n workflows to validate `X-Internal-Auth`.
+3. Require trusted `user_id` from the Next.js proxy in n8n workflows.
+4. Scope all tenant reads/writes/updates by `user_id`.
+5. Verify tenant isolation with at least two Clerk users.
+6. Tighten `user_id` to `NOT NULL` and change email uniqueness only after verification.
 
 ## Target Production Direction
 
@@ -83,6 +93,7 @@ Target production capabilities:
 - Treat current docs as intentionally split between current and target state.
 - Do not assume target docs are implemented until code/schema confirm it.
 - Do not delete files or reset data without explicit user approval.
+- Do not apply database migrations, reset volumes, or rewrite n8n workflows without explicit approval.
 - For docs changes, sync related roadmap/current-state/schema/frontend/backend docs together.
 - Keep changes scoped and avoid unrelated refactors.
 - Be careful with `.env`; it may contain secrets and should not be committed.

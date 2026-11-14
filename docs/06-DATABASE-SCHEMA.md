@@ -1,4 +1,4 @@
-﻿# 06 - Database Schema
+# 06 - Database Schema
 
 This document separates the actual local schema from the target production schema.
 The actual source of truth for the current local database is `docker/mysql/init/001_init.sql`.
@@ -11,7 +11,7 @@ ai_social_saas
 
 ## Current Local Schema
 
-Status: implemented in local Docker MySQL.
+Status: implemented in local Docker MySQL from `docker/mysql/init/001_init.sql`. Phase 5A migration draft exists but has not been applied automatically.
 
 Current tables:
 
@@ -25,7 +25,7 @@ Current tables:
 Important current limitations:
 
 - `customers.email` is globally unique in the current local schema.
-- `user_id` is not present yet.
+- `user_id` is not present in `001_init.sql`; draft migration file: `docker/mysql/migrations/005_phase5a_user_id.sql`.
 - `api_keys` table is not present yet.
 - Existing n8n SQL queries are not tenant-isolated yet.
 
@@ -126,7 +126,7 @@ CREATE INDEX idx_brand_profiles_user_id ON brand_profiles(user_id);
 CREATE INDEX idx_posts_user_id ON posts(user_id);
 ```
 
-Use a reviewed migration file for real implementation. Do not rely only on editing `001_init.sql` if existing data must be preserved.
+Use `docker/mysql/migrations/005_phase5a_user_id.sql` for the Phase 5A local migration. Do not rely only on editing `001_init.sql` if existing data must be preserved. The migration intentionally keeps `user_id` nullable first and includes manual backfill notes; apply `NOT NULL` and tenant email uniqueness only after app and n8n verification.
 
 ## Post Status Lifecycle
 

@@ -1,26 +1,31 @@
-﻿# 09 - Backend Contract
+# 09 - Backend Contract
 
 This document separates the current local n8n contract from the target production contract.
 
 ## Current Backend Style
 
-The current backend is implemented mainly as n8n workflows exposed through webhooks.
+The current backend is implemented as a Next.js API proxy in front of n8n workflows exposed through webhooks.
 
 Current request flow:
 
 ```text
-Next.js browser client -> n8n webhook -> MySQL
+Next.js browser client -> Clerk-protected Next.js API proxy -> n8n webhook -> MySQL
 ```
 
 The current local MVP works, but it is not a production security boundary.
 
 ## Current Contract Rules
 
-Current local endpoints:
-- Do not require authentication.
-- Do not require `user_id`.
-- Trust direct webhook requests from the frontend.
-- Use current table relationships such as `customer_id`, `brand_profile_id`, and `post_id`.
+Current app-layer contract:
+- Browser requests require Clerk auth through middleware/API route checks.
+- Browser calls `/api/n8n/[endpoint]`, not direct n8n URLs.
+- Next.js derives `user_id` from Clerk `auth()` and forwards it to n8n.
+- Next.js sends `X-Internal-Auth` using `N8N_INTERNAL_API_SECRET`.
+
+Current n8n/database gap:
+- Exported n8n workflows still need to reject missing/invalid `X-Internal-Auth`.
+- SQL queries still need to filter tenant-scoped tables by trusted `user_id`.
+- The `user_id` migration draft exists but must be applied/backfilled before full isolation.
 
 The actual database schema source is:
 - `docker/mysql/init/001_init.sql`
@@ -128,17 +133,16 @@ Error shape:
 
 ## Current Limitations
 
-The current backend contract is local-MVP only:
-- No authentication.
-- No tenant/user isolation.
-- No internal API key validation.
-- No server-side Next.js API boundary.
-- Direct browser access to webhook URLs.
-- n8n SQL queries are not consistently scoped by authenticated user.
+The current backend contract is Phase 5A in progress:
+- Tenant/user isolation is not complete until n8n SQL is updated and verified.
+- n8n workflow exports still need internal auth validation.
+- Database `user_id` migration still needs to be applied/backfilled.
+- Direct n8n webhook URLs may still exist in n8n, but browser code no longer calls them directly.
+- n8n SQL queries are not consistently scoped by authenticated user yet.
 
 ## Target Phase 5A Contract
 
-Phase 5A should define a production-safe internal contract between Next.js server routes and n8n.
+Phase 5A defines a production-safe internal contract between Next.js server routes and n8n. The Next.js side is implemented; the n8n workflow side still needs to be updated/imported.
 
 Target request flow:
 
@@ -186,12 +190,13 @@ Do not update only one layer. Contract-impacting changes must be synchronized ac
 - documentation
 
 Safe migration order:
-1. Add `user_id` target schema and migration plan.
-2. Add authentication to frontend/server routes.
-3. Add internal auth to n8n entrypoints.
-4. Update SQL queries to filter by `user_id`.
-5. Move frontend calls behind Next.js server routes.
-6. Verify tenant isolation with at least two users.
+1. Done: add `user_id` target schema and migration draft.
+2. Done: add authentication to frontend/server routes.
+3. Done on Next.js side: send internal auth to n8n entrypoints.
+4. Done: move frontend calls behind Next.js server route `/api/n8n/[endpoint]`.
+5. Next: update n8n entrypoints to validate internal auth.
+6. Next: update SQL queries to filter by `user_id`.
+7. Next: apply/backfill migration and verify tenant isolation with at least two users.
 
 ## Out of Scope Until After Phase 5A
 

@@ -99,15 +99,11 @@ function normalizeScheduledAt(value: string, status: string) {
 }
 
 async function postToN8n<TResponse>(
-  webhookUrl: string | undefined,
+  endpoint: string,
   payload: unknown,
   errorMessage: string,
 ) {
-  if (!webhookUrl) {
-    throw new Error("Missing n8n webhook URL");
-  }
-
-  const response = await fetch(webhookUrl, {
+  const response = await fetch(`/api/n8n/${endpoint}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -133,7 +129,7 @@ async function postToN8n<TResponse>(
 
 export async function createCustomer(payload: CreateCustomerPayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_CREATE_CUSTOMER_WEBHOOK_URL,
+    "create-customer",
     {
       name: requireText(payload.name, "Name"),
       email: requireEmail(payload.email),
@@ -158,7 +154,7 @@ export type CustomerRecord = {
 
 export async function listCustomers() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_LIST_CUSTOMERS_WEBHOOK_URL,
+    "list-customers",
     {},
     "Failed to load customers",
   );
@@ -166,7 +162,7 @@ export async function listCustomers() {
 
 export async function getCustomerDetail(customerId: number) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_GET_CUSTOMER_DETAIL_WEBHOOK_URL,
+    "get-customer-detail",
     { customer_id: requirePositiveInteger(customerId, "Customer ID") },
     "Failed to load customer detail",
   );
@@ -185,7 +181,7 @@ export type SaveBrandProfilePayload = {
 
 export async function saveBrandProfile(payload: SaveBrandProfilePayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_SAVE_BRAND_PROFILE_WEBHOOK_URL,
+    "save-brand-profile",
     {
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
       brand_name: requireText(payload.brand_name, "Brand name"),
@@ -213,7 +209,7 @@ export type UpdateBrandProfilePayload = SaveBrandProfilePayload & {
 
 export async function listBrandProfiles() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_LIST_BRAND_PROFILES_WEBHOOK_URL,
+    "list-brand-profiles",
     {},
     "Failed to load brand profiles",
   );
@@ -221,7 +217,7 @@ export async function listBrandProfiles() {
 
 export async function updateBrandProfile(payload: UpdateBrandProfilePayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_UPDATE_BRAND_PROFILE_WEBHOOK_URL,
+    "update-brand-profile",
     {
       id: requirePositiveInteger(payload.id, "Brand profile ID"),
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
@@ -255,7 +251,7 @@ export async function createPost(payload: CreatePostPayload) {
   );
 
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_CREATE_POST_WEBHOOK_URL,
+    "create-post",
     {
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
       platform: requireAllowedValue(
@@ -297,7 +293,7 @@ export async function generateContentIdeas(
   payload: GenerateContentIdeasPayload,
 ) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_GENERATE_CONTENT_IDEAS_WEBHOOK_URL,
+    "generate-content-ideas",
     {
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
       brand_profile_id: requirePositiveInteger(
@@ -347,7 +343,7 @@ export type GenerateCaptionResponse = {
 
 export async function generateCaption(payload: GenerateCaptionPayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_GENERATE_CAPTION_WEBHOOK_URL,
+    "generate-caption",
     {
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
       brand_profile_id: requirePositiveInteger(
@@ -390,7 +386,7 @@ export type RewriteCaptionResponse = GenerateCaptionResponse;
 
 export async function rewriteCaption(payload: RewriteCaptionPayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_REWRITE_CAPTION_WEBHOOK_URL,
+    "rewrite-caption",
     {
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
       brand_profile_id: requirePositiveInteger(
@@ -448,7 +444,7 @@ export async function updatePost(payload: UpdatePostPayload) {
   );
 
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_UPDATE_POST_WEBHOOK_URL,
+    "update-post",
     {
       id: requirePositiveInteger(payload.id, "Post ID"),
       customer_id: requirePositiveInteger(payload.customer_id, "Customer ID"),
@@ -474,7 +470,7 @@ export type SchedulePostPayload = {
 
 export async function schedulePost(payload: SchedulePostPayload) {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_SCHEDULE_POST_WEBHOOK_URL,
+    "schedule-post",
     {
       id: requirePositiveInteger(payload.id, "Post ID"),
       scheduled_at: normalizeScheduledAt(payload.scheduled_at, "scheduled"),
@@ -498,7 +494,7 @@ export type ReviewPostResponse = {
 
 export async function reviewPost(payload: ReviewPostPayload) {
   return postToN8n<ReviewPostResponse>(
-    process.env.NEXT_PUBLIC_N8N_REVIEW_POST_WEBHOOK_URL,
+    "review-post",
     {
       id: requirePositiveInteger(payload.id, "Post ID"),
       action: requireAllowedValue(
@@ -525,7 +521,7 @@ export type PostRecord = {
 
 export async function listPosts() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_LIST_POSTS_WEBHOOK_URL,
+    "list-posts",
     {},
     "Failed to load posts",
   );
@@ -542,7 +538,7 @@ export type WorkflowLog = {
 
 export async function listWorkflowLogs() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_LIST_WORKFLOW_LOGS_WEBHOOK_URL,
+    "list-workflow-logs",
     {},
     "Failed to load workflow logs",
   );
@@ -552,7 +548,7 @@ export type ScheduledPost = PostRecord;
 
 export async function listScheduledPosts() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_LIST_SCHEDULED_POSTS_WEBHOOK_URL,
+    "list-scheduled-posts",
     {},
     "Failed to load scheduled posts",
   );
@@ -560,7 +556,7 @@ export async function listScheduledPosts() {
 
 export async function runScheduleSimulation() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_RUN_SCHEDULE_SIMULATION_WEBHOOK_URL,
+    "run-schedule-simulation",
     {},
     "Failed to run schedule simulation",
   );
@@ -579,7 +575,7 @@ export type DashboardSummary = {
 
 export async function getDashboardSummary() {
   return postToN8n(
-    process.env.NEXT_PUBLIC_N8N_DASHBOARD_SUMMARY_WEBHOOK_URL,
+    "dashboard-summary",
     {},
     "Failed to load dashboard summary",
   );

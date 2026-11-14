@@ -1,4 +1,4 @@
-﻿# 08 - Frontend Specification
+# 08 - Frontend Specification
 
 This document separates the current local frontend from the target production frontend.
 
@@ -16,10 +16,10 @@ This document separates the current local frontend from the target production fr
 **Current request flow:**
 
 ```text
-Browser -> apps/web/src/lib/n8n-client.ts -> n8n webhook -> MySQL
+Browser -> apps/web/src/lib/n8n-client.ts -> /api/n8n/[endpoint] -> n8n webhook -> MySQL
 ```
 
-The frontend currently calls n8n webhook URLs directly from the browser through `apps/web/src/lib/n8n-client.ts`.
+The frontend no longer calls `NEXT_PUBLIC_N8N_*` webhook URLs directly. `apps/web/src/lib/n8n-client.ts` keeps client-side payload validation, then posts to the protected local API proxy.
 
 ## Current Routes
 
@@ -43,13 +43,12 @@ Implemented local MVP capabilities:
 
 ## Current Limitations
 
-The frontend is not production-secure yet:
-- No authentication provider is wired into the app.
-- No protected route middleware exists yet.
-- No tenant/user context is enforced in frontend requests.
-- Browser code calls n8n webhooks directly.
-- `NEXT_PUBLIC_N8N_*` variables expose webhook base URLs to the browser.
-- There is no server-side API layer for protected operations yet.
+Remaining security gaps:
+- n8n workflows still need to validate `X-Internal-Auth`.
+- n8n SQL queries still need trusted `user_id` filters.
+- The database migration still needs to be applied/backfilled and later tightened.
+- Tenant isolation still needs two-user verification.
+- `NEXT_PUBLIC_N8N_*` should stay unused; use server-only `N8N_*_WEBHOOK_URL` variables.
 
 ## Target Phase 5A Frontend
 
@@ -62,10 +61,10 @@ Browser -> Next.js server route -> protected n8n webhook -> MySQL
 ```
 
 Target behavior:
-- Add Clerk authentication.
-- Add sign-in/sign-up routes.
-- Protect application routes with middleware.
-- Move protected workflow calls behind Next.js server routes.
+- Clerk authentication is wired in.
+- Sign-in/sign-up routes exist.
+- Application routes are protected with middleware.
+- Protected workflow calls are behind `apps/web/src/app/api/n8n/[endpoint]/route.ts`.
 - Derive `user_id` from server-side auth, not from client payloads.
 - Forward internal auth from Next.js server routes to n8n.
 - Stop trusting browser-provided tenant identifiers.
@@ -101,22 +100,21 @@ Client component/page
   -> n8n queries by user_id
 ```
 
-Example endpoint direction:
-- Frontend calls `/api/customers` instead of direct n8n customer webhook.
-- Frontend calls `/api/posts` instead of direct n8n post webhook.
-- Frontend calls `/api/ai/generate-post` instead of direct AI workflow webhook.
+Implemented interim endpoint pattern:
+- Frontend calls `/api/n8n/create-customer`, `/api/n8n/list-posts`, etc.
+- The endpoint allowlist lives in `apps/web/src/lib/server/n8n-proxy.ts`.
+- More REST-shaped routes can be added later if needed, but are not required for Phase 5A isolation.
 
 ## Migration Notes
 
 Do not change frontend payloads to require `user_id` until the database and n8n workflows are updated together.
 
 Safe migration order:
-1. Add auth provider and protected routes.
-2. Add server API layer while preserving existing local behavior where possible.
-3. Add database `user_id` columns and indexes.
-4. Update n8n workflows to require trusted `user_id`.
-5. Move frontend calls from direct n8n URLs to server routes.
-6. Verify one user cannot access another user's data.
+1. Done: add auth provider and protected routes.
+2. Done: add server API proxy and move frontend calls from direct n8n URLs.
+3. Drafted: add database `user_id` columns and indexes.
+4. Next: update n8n workflows to require trusted `user_id`.
+5. Next: apply/backfill migration and verify one user cannot access another user's data.
 
 ## Frontend Verification Checklist
 

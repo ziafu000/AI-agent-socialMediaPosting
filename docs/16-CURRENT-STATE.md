@@ -1,4 +1,4 @@
-﻿# 16 - Current State
+# 16 - Current State
 
 This file is the canonical source of truth for the current implementation state.
 If another document conflicts with this file, verify the code/schema/workflows first and update the stale document.
@@ -9,7 +9,7 @@ If another document conflicts with this file, verify the code/schema/workflows f
 
 **Project type:** Working local MVP, preparing for production-ready multi-tenant SaaS.
 
-**Current phase:** Phase 5A planning / documentation cleanup before implementation.
+**Current phase:** Phase 5A in progress.
 
 **Main goal:** Convert the local MVP into a production-ready SaaS with authentication, tenant isolation, internal API security, and cloud deployment.
 
@@ -17,6 +17,7 @@ If another document conflicts with this file, verify the code/schema/workflows f
 
 ```text
 Next.js Frontend (localhost:3000)
+  -> Clerk-protected Next.js API proxy (/api/n8n/[endpoint])
   -> n8n Webhooks (localhost:5678)
   -> MySQL Database (localhost:3306)
   -> Docker Compose
@@ -78,11 +79,11 @@ Completed local MVP:
 
 Not implemented yet:
 
-- Authentication
-- `user_id` tenant isolation in the actual database
-- `api_keys` table
-- Internal API key validation
-- Next.js API proxy layer
+- n8n workflow internal-auth validation
+- n8n workflow `user_id` SQL filtering
+- Applied/backfilled `user_id` migration in the actual database
+- Tightened `user_id` NOT NULL constraints and tenant email uniqueness
+- `api_keys` table, if needed beyond the current shared internal secret
 - Production deployment
 - Redis caching
 - Monitoring / CI/CD
@@ -97,6 +98,9 @@ docs/AGENT_PROJECT_BRIEF.md
 docker-compose.yml
 docker/mysql/init/001_init.sql
 apps/web/src/lib/n8n-client.ts
+apps/web/src/app/api/n8n/[endpoint]/route.ts
+apps/web/src/lib/server/n8n-proxy.ts
+docker/mysql/migrations/005_phase5a_user_id.sql
 n8n/workflows/local-active-workflows.json
 n8n/workflows/README.md
 ```
@@ -127,9 +131,9 @@ Current tables:
 
 | Table | Purpose | Current tenant isolation |
 |---|---|---|
-| `customers` | Customer/client records | Missing `user_id` |
-| `brand_profiles` | Brand configuration | Missing `user_id` |
-| `posts` | Draft/scheduled/reviewed posts | Missing `user_id` |
+| `customers` | Customer/client records | Missing `user_id` in init schema; nullable migration draft exists |
+| `brand_profiles` | Brand configuration | Missing `user_id` in init schema; nullable migration draft exists |
+| `posts` | Draft/scheduled/reviewed posts | Missing `user_id` in init schema; nullable migration draft exists |
 | `workflow_logs` | Workflow activity logs | Global logs |
 
 Target schema is documented in `docs/06-DATABASE-SCHEMA.md`, but it is not fully implemented yet.
@@ -142,11 +146,13 @@ Frontend location:
 apps/web
 ```
 
-The frontend currently calls n8n webhooks directly through:
+The frontend now calls a local protected proxy from:
 
 ```text
-apps/web/src/lib/n8n-client.ts
+apps/web/src/lib/n8n-client.ts -> /api/n8n/[endpoint]
 ```
+
+The proxy derives `user_id` from Clerk auth and forwards it to n8n with `X-Internal-Auth`.
 
 Current routes include:
 
@@ -194,7 +200,7 @@ Current workflow count: 18.
 
 Current workflows include customer, brand profile, post, scheduling, approval, dashboard, logs, and AI content generation flows.
 
-All tenant-scoped workflows still need to be updated for authentication and `user_id` filtering.
+All tenant-scoped workflows still need to be updated/imported for `X-Internal-Auth` validation and `user_id` filtering.
 
 ## AI Provider
 
@@ -244,12 +250,11 @@ Phase 5A: Security Foundation.
 
 Recommended order:
 
-1. Finalize docs/contracts for current vs target behavior
-2. Design `user_id` database migration
-3. Add Clerk authentication to frontend
-4. Add secure server-side request layer or internal API protection
-5. Update all n8n workflows for `user_id` validation and filtering
-6. Verify tenant isolation before production deployment
+1. Apply/backfill `docker/mysql/migrations/005_phase5a_user_id.sql` with a real Clerk test user id
+2. Update/import all n8n workflows for `X-Internal-Auth` validation and `user_id` filtering
+3. Verify existing flows after login
+4. Verify tenant isolation with two Clerk users
+5. Tighten database constraints only after successful verification
 
 ## Future Work
 

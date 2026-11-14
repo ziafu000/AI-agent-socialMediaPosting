@@ -1,4 +1,4 @@
-services:
+﻿services:
   mysql:
     image: mysql:8.4
     container_name: ai_social_mysql
@@ -37,6 +37,7 @@ services:
       - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
       - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD}
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_INTERNAL_API_SECRET=${N8N_INTERNAL_API_SECRET}
       - NINEROUTER_API_KEY=${NINEROUTER_API_KEY}
       - NINEROUTER_API_URL=${NINEROUTER_API_URL}
       - NINEROUTER_API_MODEL=${NINEROUTER_API_MODEL}

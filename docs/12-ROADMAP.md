@@ -1,4 +1,4 @@
-﻿# 12 - Roadmap
+# 12 - Roadmap
 
 This is the canonical roadmap. It separates completed local MVP work from target production work.
 
@@ -46,17 +46,21 @@ Phase 5 must be completed before real production use.
 
 ### Phase 5A - Security Foundation
 
-**Status:** Not implemented yet
+**Status:** In progress
 
 Goal: Add authentication, tenant isolation, and secure backend boundaries.
 
+Implementation plan:
+
+- `docs/22-PHASE-5A-IMPLEMENTATION-PLAN.md`
+
 Tasks:
 
-- [ ] Add Clerk authentication
-- [ ] Add `user_id` migration for tenant-scoped tables
-- [ ] Add `api_keys` or equivalent internal API validation
-- [ ] Stop relying on public browser-to-n8n trust for protected operations
-- [ ] Update frontend request flow
+- [x] Add Clerk authentication
+- [x] Add `user_id` migration draft for tenant-scoped tables
+- [x] Add equivalent internal API validation secret for Next.js -> n8n
+- [x] Stop relying on public browser-to-n8n trust for protected operations
+- [x] Update frontend request flow through Clerk-protected `/api/n8n/[endpoint]` proxy
 - [ ] Update all tenant-scoped n8n workflows to validate and filter by `user_id`
 - [ ] Verify zero cross-tenant data access
 
@@ -145,6 +149,6 @@ Goal: Add subscriptions, usage limits, and billing portal.
 
 ## Current Recommended Next Step
 
-Implement Phase 5A Security Foundation.
+Continue Phase 5A Security Foundation.
 
-Start with database migration design and Clerk authentication plan before editing workflows.
+Next session should update/import n8n workflows to validate `X-Internal-Auth`, require trusted `user_id`, and scope all SQL queries by `user_id`, then run two-user tenant isolation verification.
